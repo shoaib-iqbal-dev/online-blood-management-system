@@ -1,0 +1,106 @@
+CREATE DATABASE IF NOT EXISTS blood_bank_system;
+USE blood_bank_system;
+
+-- ===========================
+--  USERS TABLE (ALL ROLES)
+-- ===========================
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    role ENUM('superadmin','admin','hospital','donor','recipient') NOT NULL,
+    phone VARCHAR(20),
+    address TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Create default SUPER ADMIN (password = 12345)
+INSERT INTO users (name, email, password, role)
+VALUES ('Super Admin', 'super@admin.com', MD5('12345'), 'superadmin');
+
+-- ===========================
+--  BLOOD BANK DETAILS
+-- (Admin = blood bank admin)
+-- ===========================
+CREATE TABLE blood_banks (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    admin_id INT NOT NULL,
+    bank_name VARCHAR(150) NOT NULL,
+    location VARCHAR(255),
+    contact VARCHAR(50),
+    FOREIGN KEY (admin_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- ===========================
+--  DONOR TABLE
+-- ===========================
+CREATE TABLE donors (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    blood_type VARCHAR(10) NOT NULL,
+    last_donation_date DATE,
+    next_eligible_date DATE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- ===========================
+--  RECIPIENT TABLE
+-- ===========================
+CREATE TABLE recipients (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    blood_type_needed VARCHAR(10),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- ===========================
+--  HOSPITAL TABLE
+-- ===========================
+CREATE TABLE hospitals (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    hospital_name VARCHAR(200) NOT NULL,
+    location VARCHAR(255),
+    contact VARCHAR(50),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- ===========================
+--  BLOOD INVENTORY (By blood bank)
+-- ===========================
+CREATE TABLE blood_inventory (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    bank_id INT NOT NULL,
+    blood_type VARCHAR(10) NOT NULL,
+    quantity INT DEFAULT 0,
+    last_updated TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (bank_id) REFERENCES blood_banks(id) ON DELETE CASCADE
+);
+
+-- ===========================
+--  BLOOD REQUESTS
+-- (Hospital or Recipient → Blood Bank)
+-- ===========================
+CREATE TABLE blood_requests (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    requester_id INT NOT NULL,      -- user requesting blood
+    bank_id INT NOT NULL,           -- blood bank admin receiving request
+    blood_type VARCHAR(10) NOT NULL,
+    units INT NOT NULL,
+    status ENUM('pending','approved','rejected') DEFAULT 'pending',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (requester_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (bank_id) REFERENCES blood_banks(id) ON DELETE CASCADE
+);
+
+-- ===========================
+--  CONTACT MESSAGES
+-- ===========================
+CREATE TABLE messages (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100),
+    email VARCHAR(150),
+    message TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
